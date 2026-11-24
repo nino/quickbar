@@ -93,7 +93,7 @@ final class ConfigStore: ObservableObject {
     private init() {
         // Read once at launch, before the UI exists. The file is tiny.
         if let data = try? Data(contentsOf: AppPaths.config), let loaded = Config.decode(data) {
-            config = loaded
+            config = DebugHarness.overrides(loaded)
             isFirstRun = false
         } else {
             config = Config()

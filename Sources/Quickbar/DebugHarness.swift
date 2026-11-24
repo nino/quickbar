@@ -16,7 +16,8 @@ import QuickbarCore
 /// (`--dark` in dark mode, `--clipboard` the clipboard panel with sample entries,
 /// `--settings <0-4>` a pane of the Settings window; `--no-files` indexes no
 /// folders and `--snippets` replaces the snippets with samples, for snapshots
-/// that will be published). ↩ on a snippet prints what it would insert.
+/// that will be published; `--linear <workspace>` sets the Linear workspace).
+/// ↩ on a snippet prints what it would insert.
 /// In this mode no hotkeys are registered and the clipboard is not watched.
 enum DebugHarness {
     private static let args = Array(CommandLine.arguments.dropFirst())
@@ -42,6 +43,15 @@ enum DebugHarness {
                 Snippet(id: "sample-reply", text: "Thanks for getting in touch. I will reply within two working days."),
             ]
         }
+        return copy
+    }
+
+    /// Settings the harness changes for the whole run. Applied while the
+    /// config store is created, so nothing is written back to config.json.
+    static func overrides(_ config: Config) -> Config {
+        guard isActive, let workspace = value(after: "--linear") else { return config }
+        var copy = config
+        copy.linearWorkspace = workspace
         return copy
     }
 

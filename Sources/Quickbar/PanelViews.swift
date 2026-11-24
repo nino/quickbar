@@ -229,6 +229,7 @@ final class ResultCell: NSTableCellView {
         case .snippet: return "Snippet"
         // The point of the palette is as much learning the shortcut as running the command.
         case .menuCommand: return item.aux ?? ""
+        case .linearTicket: return "Linear"
         }
     }
 

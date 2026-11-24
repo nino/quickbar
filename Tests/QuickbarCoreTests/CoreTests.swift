@@ -548,3 +548,32 @@ private func app(_ name: String) -> Item {
         #expect(old.menuHotKey == Config().menuHotKey)
     }
 }
+
+@Suite struct LinearTicketTests {
+    @Test(arguments: ["ENG-3509", "eng-3509", " ENG-3509\n", "Eng2-1"])
+    func detects(_ input: String) throws {
+        let t = try #require(LinearTicket.detect(input, workspace: "use-plinth"))
+        #expect(t.identifier == input.trimmingCharacters(in: .whitespacesAndNewlines).uppercased())
+        #expect(t.webURL.absoluteString == "https://linear.app/use-plinth/issue/\(t.identifier)")
+        #expect(t.appURL.absoluteString == "linear://use-plinth/issue/\(t.identifier)")
+    }
+
+    @Test(arguments: ["ENG", "ENG-", "-12", "ENG-0", "ENG-012", "2ENG-1", "ENG-12a", "ENG 12", "E.N-1",
+                      "ABCDEFGHIJK-1", "ENG-12345678", "a-b-1", "ÉNG-1"])
+    func rejects(_ input: String) {
+        #expect(LinearTicket.detect(input, workspace: "use-plinth") == nil)
+    }
+
+    @Test func needsAWorkspace() {
+        #expect(LinearTicket.detect("ENG-1", workspace: "") == nil)
+        #expect(LinearTicket.detect("ENG-1", workspace: "  ") == nil)
+        #expect(LinearTicket.detect("ENG-1", workspace: "a/b") == nil)
+    }
+
+    @Test func workspaceSurvivesConfigRoundTrip() {
+        var c = Config()
+        c.linearWorkspace = "use-plinth"
+        #expect(Config.decode(c.encoded())?.linearWorkspace == "use-plinth")
+        #expect(Config.decode(Data("{}".utf8))?.linearWorkspace == "")
+    }
+}

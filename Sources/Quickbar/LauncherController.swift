@@ -118,6 +118,8 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
             list = [Hint(key: "↩", label: "Search")]
         case .url:
             list = [Hint(key: "↩", label: "Open Link")]
+        case .linearTicket:
+            list = [Hint(key: "↩", label: "Open in Linear")]
         case .calculation:
             list = [Hint(key: "↩", label: "Copy Result")]
         case .action:
@@ -710,6 +712,11 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
             hide()
             Opener.open(url)
 
+        case .linearTicket:
+            guard let web = item.payload.flatMap(URL.init(string:)) else { return }
+            hide()
+            Opener.open(item.aux.flatMap(URL.init(string:)), fallback: web)
+
         case .calculation:
             if let result = item.payload {
                 NSPasteboard.general.clearContents()
@@ -824,6 +831,17 @@ enum Opener {
 
     static func open(_ url: URL) {
         queue.async {
+            NSWorkspace.shared.open(url, configuration: NSWorkspace.OpenConfiguration()) { _, error in
+                if let error { Log.info("could not open \(url): \(error.localizedDescription)") }
+            }
+        }
+    }
+
+    /// Opens `preferred` if some app handles its scheme, otherwise `fallback`.
+    /// The handler lookup is a Launch Services call, so it runs on the queue too.
+    static func open(_ preferred: URL?, fallback: URL) {
+        queue.async {
+            let url = preferred.flatMap { NSWorkspace.shared.urlForApplication(toOpen: $0) != nil ? $0 : nil } ?? fallback
             NSWorkspace.shared.open(url, configuration: NSWorkspace.OpenConfiguration()) { _, error in
                 if let error { Log.info("could not open \(url): \(error.localizedDescription)") }
             }

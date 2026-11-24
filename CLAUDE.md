@@ -92,6 +92,8 @@ panel with sample entries, and `--settings <0-4>` to snapshot a Settings pane
 `--no-files` indexes no folders: use it for anything that will be published
 (the README images in `docs/screenshots/`), so no personal file names appear.
 `--snippets` replaces the snippets with two samples, for the same reason.
+`--linear <workspace>` sets the Linear workspace for the run, so issue ids
+like `ENG-12` turn into ticket rows; it is not saved.
 In the harness, ↩ on a snippet prints what it would insert and posts no keys. Look at both appearances after any visual change.
 
 What the harness cannot check: global hotkeys, menu commands actually running, Open/Save panels actually moving, focus, the retype timer's

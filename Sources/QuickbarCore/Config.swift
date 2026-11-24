@@ -114,6 +114,8 @@ public struct Config: Codable, Equatable, Sendable {
     public var defaultSearchTemplate: String = "kagi"
     public var abbreviations: [CustomAbbreviation] = []
     public var snippets: [Snippet] = []
+    /// Linear workspace slug, as in linear.app/<slug>/. Empty turns ticket ids off.
+    public var linearWorkspace: String = ""
     public var clipboardMaxEntries: Int = 100
     public var clipboardPersist: Bool = true
     public var maxResults: Int = 50
@@ -137,6 +139,7 @@ public struct Config: Codable, Equatable, Sendable {
         defaultSearchTemplate = get(.defaultSearchTemplate, d.defaultSearchTemplate)
         abbreviations = get(.abbreviations, d.abbreviations)
         snippets = get(.snippets, d.snippets)
+        linearWorkspace = get(.linearWorkspace, d.linearWorkspace)
         clipboardMaxEntries = get(.clipboardMaxEntries, d.clipboardMaxEntries)
         clipboardPersist = get(.clipboardPersist, d.clipboardPersist)
         maxResults = get(.maxResults, d.maxResults)

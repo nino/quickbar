@@ -65,7 +65,7 @@ final class QueryEngine {
             switch item.kind {
             case .app, .folder, .file, .searchTemplate, .action, .setting, .snippet, .menuCommand:
                 return Fuzzy.matchRanges(query: needle, title: item.title)
-            case .webSearch, .url, .calculation:
+            case .webSearch, .url, .calculation, .linearTicket:
                 // These titles are made from the typed text, not matched against it.
                 return []
             }
@@ -120,27 +120,33 @@ final class QueryEngine {
             if let item = index.item(withID: target) ?? Self.fileItem(at: target) { add(item) }
         }
 
-        // 2. Math.
+        // 2. A Linear issue id. Only typed or pasted on purpose, so it goes first.
+        if let ticket = LinearTicket.detect(trimmed, workspace: config.linearWorkspace) {
+            add(Item(id: "linear", title: ticket.identifier, subtitle: "Open in Linear", kind: .linearTicket,
+                     payload: ticket.webURL.absoluteString, aux: ticket.appURL.absoluteString))
+        }
+
+        // 3. Math.
         if let result = Calculator.evaluate(trimmed) {
             add(Item(id: "calc", title: result.formatted, subtitle: "\(trimmed)  —  Enter copies the result",
                      kind: .calculation, payload: result.formatted))
         }
 
-        // 3. URLs. Weak ones ("notes.txt") go below real matches.
+        // 4. URLs. Weak ones ("notes.txt") go below real matches.
         let detected = URLDetector.detect(trimmed)
         func urlItem(_ d: URLDetector.Detected) -> Item {
             Item(id: "url", title: d.url.absoluteString, subtitle: "Open URL", kind: .url, payload: d.url.absoluteString)
         }
         if let detected, detected.isStrong { add(urlItem(detected)) }
 
-        // 4. The index, ranked by match quality plus what was learned.
+        // 5. The index, ranked by match quality plus what was learned.
         for hit in index.search(trimmed, bonus: Learning.store.bonus(for: trimmed), limit: config.maxResults) {
             add(hit.item)
         }
 
         if let detected, !detected.isStrong { add(urlItem(detected)) }
 
-        // 5. Web search fallbacks, default template first.
+        // 6. Web search fallbacks, default template first.
         let templates = config.searchTemplates.sorted { a, _ in a.id == config.defaultSearchTemplate }
         for t in templates {
             add(Item(id: "websearch:\(t.id)", title: "Search \(t.name) for “\(trimmed)”",

@@ -22,6 +22,8 @@ public enum ItemKind: String, Codable, Sendable {
     /// A command from the frontmost app's menu bar; `payload` is its position
     /// in the menu snapshot, `aux` its keyboard shortcut for display.
     case menuCommand
+    /// A Linear issue; `payload` is the web URL, `aux` the desktop app URL.
+    case linearTicket
 }
 
 /// One row the launcher can show and act on.

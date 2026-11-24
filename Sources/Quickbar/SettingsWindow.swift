@@ -395,6 +395,13 @@ private struct SearchTab: View {
 
     var body: some View {
         Form {
+            Section {
+                TextField("Workspace", text: $store.config.linearWorkspace, prompt: Text("e.g. my-team"))
+            } header: {
+                Text("Linear")
+            } footer: {
+                Footnote("The name after linear.app/ in your issue links. Then typing or pasting an issue id such as ENG-123 offers to open it, in the Linear app if it is installed. Leave empty to turn this off.")
+            }
             ForEach($store.config.searchTemplates) { $template in
                 Section(template.name.isEmpty ? "New template" : template.name) {
                     TextField("Name", text: $template.name)
