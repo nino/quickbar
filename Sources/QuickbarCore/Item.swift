@@ -58,6 +58,35 @@ public enum PathDisplay {
         return path
     }
 
+    /// Like `abbreviate`, but names cloud-synced folders the way the service
+    /// does: "~/Library/CloudStorage/GoogleDrive-me@x.com/My Drive/Admin" ->
+    /// "☁️ Google Drive/Admin". For display only; ids and opening use the real path.
+    public static func friendly(_ path: String, home: String = NSHomeDirectory()) -> String {
+        let cloudStorage = home + "/Library/CloudStorage/"
+        if path.hasPrefix(cloudStorage) {
+            var parts = path.dropFirst(cloudStorage.count).split(separator: "/", omittingEmptySubsequences: false)
+            let mount = String(parts.removeFirst())
+            var name = mount
+            if mount.hasPrefix("GoogleDrive-") {
+                name = "Google Drive"
+                // "My Drive" is where nearly everything lives; keep "Shared drives" etc.
+                if parts.first == "My Drive" { parts.removeFirst() }
+            } else if mount.hasPrefix("OneDrive-") {
+                name = "OneDrive"
+            } else if mount.hasPrefix("Box-") {
+                name = "Box"
+            }
+            return (["☁️ " + name] + parts.map(String.init)).joined(separator: "/")
+        }
+        let iCloud = home + "/Library/Mobile Documents/com~apple~CloudDocs"
+        if path == iCloud || path.hasPrefix(iCloud + "/") {
+            return "☁️ iCloud Drive" + path.dropFirst(iCloud.count)
+        }
+        if path == home { return "~" }
+        if path.hasPrefix(home + "/") { return "~" + path.dropFirst(home.count) }
+        return path
+    }
+
     public static func expand(_ path: String) -> String {
         if path == "~" { return home }
         if path.hasPrefix("~/") { return home + path.dropFirst(1) }

@@ -16,7 +16,7 @@ public enum FileScanner {
         let isDirectory = values?.isDirectory ?? false
         let isPackage = values?.isPackage ?? false
         let path = url.path
-        let parent = PathDisplay.abbreviate(url.deletingLastPathComponent().path)
+        let parent = PathDisplay.friendly(url.deletingLastPathComponent().path)
 
         if url.pathExtension == "app" {
             var name = values?.localizedName ?? url.lastPathComponent
@@ -38,7 +38,7 @@ public enum FileScanner {
               FileManager.default.fileExists(atPath: target.path)
         else { return nil }
         return Item(id: url.path, title: url.deletingPathExtension().lastPathComponent,
-                    subtitle: PathDisplay.abbreviate(url.deletingLastPathComponent().path),
+                    subtitle: PathDisplay.friendly(url.deletingLastPathComponent().path),
                     kind: .app, path: target.path)
     }
 

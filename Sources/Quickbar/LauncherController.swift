@@ -234,7 +234,7 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
             setModeIcon("magnifyingglass")
             field.placeholderString = Self.rootPlaceholder
         case .browse(let path):
-            chip.stringValue = PathDisplay.abbreviate(path)
+            chip.stringValue = PathDisplay.friendly(path)
             chipPill.isHidden = false
             setModeIcon("folder")
             field.placeholderString = "Filter"

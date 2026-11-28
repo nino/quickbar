@@ -467,3 +467,24 @@ private func app(_ name: String) -> Item {
         #expect(tool.path?.hasSuffix("Elsewhere/Deep/Real Tool.app") == true)
     }
 }
+
+@Suite struct PathDisplayTests {
+    let home = "/Users/me"
+    let cs = "/Users/me/Library/CloudStorage"
+
+    @Test func cloudFoldersGetServiceNames() {
+        #expect(PathDisplay.friendly(cs + "/GoogleDrive-me@x.com/My Drive/Admin", home: home) == "☁️ Google Drive/Admin")
+        #expect(PathDisplay.friendly(cs + "/GoogleDrive-me@x.com/My Drive", home: home) == "☁️ Google Drive")
+        #expect(PathDisplay.friendly(cs + "/GoogleDrive-me@x.com/Shared drives/Team", home: home) == "☁️ Google Drive/Shared drives/Team")
+        #expect(PathDisplay.friendly(cs + "/Dropbox/cg", home: home) == "☁️ Dropbox/cg")
+        #expect(PathDisplay.friendly(cs + "/OneDrive-Personal/Docs", home: home) == "☁️ OneDrive/Docs")
+        #expect(PathDisplay.friendly(cs + "/CloudMounter-B2", home: home) == "☁️ CloudMounter-B2")
+        #expect(PathDisplay.friendly(home + "/Library/Mobile Documents/com~apple~CloudDocs/Notes", home: home) == "☁️ iCloud Drive/Notes")
+    }
+
+    @Test func otherPathsAreTildeAbbreviated() {
+        #expect(PathDisplay.friendly(home + "/Documents", home: home) == "~/Documents")
+        #expect(PathDisplay.friendly(home + "/Library/CloudStorageX/a", home: home) == "~/Library/CloudStorageX/a")
+        #expect(PathDisplay.friendly("/Applications", home: home) == "/Applications")
+    }
+}
