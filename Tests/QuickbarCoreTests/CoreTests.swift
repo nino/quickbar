@@ -473,9 +473,11 @@ private func app(_ name: String) -> Item {
     let cs = "/Users/me/Library/CloudStorage"
 
     @Test func cloudFoldersGetServiceNames() {
-        #expect(PathDisplay.friendly(cs + "/GoogleDrive-me@x.com/My Drive/Admin", home: home) == "☁️ Google Drive/Admin")
-        #expect(PathDisplay.friendly(cs + "/GoogleDrive-me@x.com/My Drive", home: home) == "☁️ Google Drive")
-        #expect(PathDisplay.friendly(cs + "/GoogleDrive-me@x.com/Shared drives/Team", home: home) == "☁️ Google Drive/Shared drives/Team")
+        #expect(PathDisplay.friendly(cs + "/GoogleDrive-me@x.com/My Drive/Admin", home: home, nameGoogleAccounts: false) == "☁️ Google Drive/Admin")
+        #expect(PathDisplay.friendly(cs + "/GoogleDrive-me@x.com/My Drive/Admin", home: home, nameGoogleAccounts: true) == "☁️ Google Drive (me)/Admin")
+        #expect(PathDisplay.friendly(cs + "/GoogleDrive-me@x.com/Shared drives", home: home, nameGoogleAccounts: true) == "☁️ Google Drive (me)/Shared drives")
+        #expect(PathDisplay.friendly(cs + "/GoogleDrive-me@x.com/My Drive", home: home, nameGoogleAccounts: false) == "☁️ Google Drive")
+        #expect(PathDisplay.friendly(cs + "/GoogleDrive-me@x.com/Shared drives/Team", home: home, nameGoogleAccounts: false) == "☁️ Google Drive/Shared drives/Team")
         #expect(PathDisplay.friendly(cs + "/Dropbox/cg", home: home) == "☁️ Dropbox/cg")
         #expect(PathDisplay.friendly(cs + "/OneDrive-Personal/Docs", home: home) == "☁️ OneDrive/Docs")
         #expect(PathDisplay.friendly(cs + "/CloudMounter-B2", home: home) == "☁️ CloudMounter-B2")

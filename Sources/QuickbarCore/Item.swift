@@ -58,10 +58,30 @@ public enum PathDisplay {
         return path
     }
 
+    // Set by `refreshCloudAccounts()` before each scan, so `friendly` never
+    // lists a directory itself: the browse chip calls it on the main thread.
+    private static let accountsLock = NSLock()
+    nonisolated(unsafe) private static var severalGoogleAccounts = false
+    private static var hasSeveralGoogleAccounts: Bool {
+        accountsLock.lock(); defer { accountsLock.unlock() }
+        return severalGoogleAccounts
+    }
+
+    /// Lists ~/Library/CloudStorage. Call off the main thread.
+    public static func refreshCloudAccounts() {
+        let mounts = (try? FileManager.default.contentsOfDirectory(atPath: home + "/Library/CloudStorage")) ?? []
+        let several = mounts.filter { $0.hasPrefix("GoogleDrive-") }.count > 1
+        accountsLock.lock(); severalGoogleAccounts = several; accountsLock.unlock()
+    }
+
     /// Like `abbreviate`, but names cloud-synced folders the way the service
     /// does: "~/Library/CloudStorage/GoogleDrive-me@x.com/My Drive/Admin" ->
-    /// "☁️ Google Drive/Admin". For display only; ids and opening use the real path.
-    public static func friendly(_ path: String, home: String = NSHomeDirectory()) -> String {
+    /// "☁️ Google Drive/Admin". With more than one Google account signed in, the
+    /// account is named too: "☁️ Google Drive (me)/Admin". For display only;
+    /// ids and opening use the real path.
+    public static func friendly(
+        _ path: String, home: String = NSHomeDirectory(), nameGoogleAccounts: Bool? = nil
+    ) -> String {
         let cloudStorage = home + "/Library/CloudStorage/"
         if path.hasPrefix(cloudStorage) {
             var parts = path.dropFirst(cloudStorage.count).split(separator: "/", omittingEmptySubsequences: false)
@@ -69,6 +89,10 @@ public enum PathDisplay {
             var name = mount
             if mount.hasPrefix("GoogleDrive-") {
                 name = "Google Drive"
+                if nameGoogleAccounts ?? hasSeveralGoogleAccounts {
+                    let account = mount.dropFirst("GoogleDrive-".count)
+                    name += " (" + (account.split(separator: "@").first.map(String.init) ?? String(account)) + ")"
+                }
                 // "My Drive" is where nearly everything lives; keep "Shared drives" etc.
                 if parts.first == "My Drive" { parts.removeFirst() }
             } else if mount.hasPrefix("OneDrive-") {

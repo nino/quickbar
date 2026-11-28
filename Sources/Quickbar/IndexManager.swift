@@ -83,6 +83,7 @@ final class IndexManager {
 
     private func rebuildNow() {
         let start = DispatchTime.now()
+        PathDisplay.refreshCloudAccounts()
         var items = Self.baseItems(config: config)
         // On the first build, make applications searchable right away: scanning
         // a protected folder can sit behind a permission prompt for minutes.
