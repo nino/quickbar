@@ -79,8 +79,9 @@ last read per app is shown at once while a fresh one runs. Choices are learned
 per abbreviation like the launcher. Needs the Accessibility permission; without
 it the palette shows one row that opens the right Settings pane.
 Checked through the harness against TextEdit, Finder, Brave, Obsidian, Ableton
-Live, OmniFocus and Resolve. Not yet checked in the installed app (it had no
-Accessibility grant at the time).
+Live, OmniFocus and Resolve. Verified live: ⌥⌘Space, "dup" ↩ duplicates in
+TextEdit, "new finder" ↩ opens a Finder window, the choice is learned, and the
+hotkey again closes the palette.
 
 ## Later / ideas
 
