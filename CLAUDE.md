@@ -36,10 +36,15 @@ froze. Every change is judged against this first.
   it is IPC to another app, so it runs on its own queue; the launcher keeps
   the last read per app to show while it reads again.
 - `FileDialog` finds an Open or Save panel in the front app (AX identifiers
-  `open-panel` / `save-panel`) and moves it with its own Go to Folder sheet:
-  ⇧⌘G, set the path field through AX, Return. ⌃↩ in the bar uses it. The
-  panel is drawn by a separate AppKit service, so keys go to the session tap,
-  not to the app's pid.
+  `open-panel` / `save-panel`) and moves it for ⌃↩ in the bar. It drops the
+  path onto the panel's file list, like Default Folder X: a few clear points
+  of our own under the cursor start a real drag (generic operation only, so
+  nothing is ever copied), driven by synthetic mouse events with the mouse
+  decoupled and the cursor put back. An AX hit test first makes sure the
+  panel is what is under the drop point. Without a file list (a collapsed
+  Save sheet) or when the drop is refused, it uses the panel's Go to Folder
+  sheet: ⇧⌘G, the path set through AX, Return. The panel is drawn by a
+  separate AppKit service, so events go to the HID tap, not to the app's pid.
 - `TextInserter` posts synthetic keys (⌘V, or the text key by key) for
   snippets. It needs the Accessibility permission and runs on its own queue.
 - Shared look (`Theme`, `TintedBox`, `KeyHintBar`) lives in `PanelViews.swift`.

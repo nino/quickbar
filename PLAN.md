@@ -87,12 +87,17 @@ hotkey again closes the palette.
 
 With an Open or Save panel in the front app, ⌃↩ on a folder moves the panel
 there; on a file, an Open panel selects it and a Save panel goes to its folder
-(given the file, Go to Folder would also take its name). Done through the
-panel's own Go to Folder sheet: ⇧⌘G, the path set through AX, Return. The
-sheet appears in ~0.4 s. When the bar shows it asks the front app for a panel
-in the background and adds the ⌃↩ hint to the footer if there is one.
-Verified live in TextEdit: Open panel to Downloads, Save sheet to Desktop
-keeping the file name.
+(given the file, Go to Folder would also take its name). It drops the
+path onto the panel's file list with a synthetic drag from a tiny window of
+ours (how Default Folder X does it), ~300 ms with nothing else appearing; the
+cursor jumps there and back. A collapsed Save sheet has no file list, so it
+falls back to the panel's Go to Folder sheet (⇧⌘G, path set through AX,
+Return; the sheet appears in ~0.4 s). When the bar shows it asks the front
+app for a panel in the background and adds the ⌃↩ hint to the footer if
+there is one.
+Verified live in TextEdit: Open panel to Downloads and Desktop by drop, a
+file selected in the Open panel, an expanded Save sheet to Downloads keeping
+the file name, and a collapsed one to Desktop through Go to Folder.
 
 ## Later / ideas
 
