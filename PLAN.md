@@ -69,6 +69,19 @@ Known limits: ⌘V is posted by key code, so it assumes a layout with V in the
 QWERTY position; typing sends Return for line breaks, which submits in some
 chat fields.
 
+## Menu palette (2026-11-29)
+
+⌥⌘Space shows the frontmost app's menu commands, fuzzy-searchable, with their
+shortcuts; ↩ presses the item through Accessibility. Disabled items and
+separators are left out, as is the app menu's Services submenu. Reads take
+~70–150 ms for typical apps, ~500 ms for DaVinci Resolve (765 commands); the
+last read per app is shown at once while a fresh one runs. Choices are learned
+per abbreviation like the launcher. Needs the Accessibility permission; without
+it the palette shows one row that opens the right Settings pane.
+Checked through the harness against TextEdit, Finder, Brave, Obsidian, Ableton
+Live, OmniFocus and Resolve. Not yet checked in the installed app (it had no
+Accessibility grant at the time).
+
 ## Later / ideas
 
 - Clipboard: paste-on-release

@@ -19,6 +19,9 @@ public enum ItemKind: String, Codable, Sendable {
     case action
     /// A saved piece of text; `payload` is the text to paste, type or copy.
     case snippet
+    /// A command from the frontmost app's menu bar; `payload` is its position
+    /// in the menu snapshot, `aux` its keyboard shortcut for display.
+    case menuCommand
 }
 
 /// One row the launcher can show and act on.

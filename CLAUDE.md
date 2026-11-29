@@ -31,6 +31,10 @@ froze. Every change is judged against this first.
   compiled by `python3 scripts/make-icon.py` into `Assets.car` (Liquid Glass)
   and `AppIcon.icns` (fallback). Needs Xcode's `actool` only for redrawing;
   the compiled files are checked in. Preview renditions with Icon Composer's `ictool`.
+- `MenuReader` reads the frontmost app's menu bar through Accessibility for
+  the menu palette (⌥⌘Space, `LauncherMode.menus`) and presses items. All of
+  it is IPC to another app, so it runs on its own queue; the launcher keeps
+  the last read per app to show while it reads again.
 - `TextInserter` posts synthetic keys (⌘V, or the text key by key) for
   snippets. It needs the Accessibility permission and runs on its own queue.
 - Shared look (`Theme`, `TintedBox`, `KeyHintBar`) lives in `PanelViews.swift`.
@@ -66,7 +70,10 @@ $B --script type:kagi "type:kagi " "type:swift conc" wait:1.5 --dump
 ```
 
 Steps: `type:<text>` sets the field as if typed; `key:<up|down|left|right|tab|return|backspace>`;
-`wait:<seconds>`. The blur behind the panel is not captured in snapshots.
+`wait:<seconds>`; `menus:sample` opens the menu palette with sample commands,
+`menus:<bundle id>` with a running app's real menus (prints how long the read
+took; works when the terminal has the Accessibility permission). ↩ on a menu
+command prints it instead of pressing it. The blur behind the panel is not captured in snapshots.
 Add `--dark` to render in dark mode, `--clipboard` to snapshot the clipboard
 panel with sample entries, and `--settings <0-4>` to snapshot a Settings pane
 (it renders grey because the window is never shown or made key).
@@ -75,7 +82,7 @@ panel with sample entries, and `--settings <0-4>` to snapshot a Settings pane
 `--snippets` replaces the snippets with two samples, for the same reason.
 In the harness, ↩ on a snippet prints what it would insert and posts no keys. Look at both appearances after any visual change.
 
-What the harness cannot check: global hotkeys, focus, the retype timer's
+What the harness cannot check: global hotkeys, menu commands actually running, focus, the retype timer's
 select-all, the clipboard panel's modifier-release commit, snippets arriving
 in another app (paste and typing), and what the Settings controls do when used. Check those in the running app.
 

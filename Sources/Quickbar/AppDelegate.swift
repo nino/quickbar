@@ -13,6 +13,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         static let launcher: UInt32 = 1
         static let clipboard: UInt32 = 2
         static let clipboardReverse: UInt32 = 3
+        static let menus: UInt32 = 4
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
@@ -39,7 +40,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         registerHotKeys()
 
         store.onChange = { [weak self] old, new in
-            if old.hotKey != new.hotKey || old.clipboardHotKey != new.clipboardHotKey {
+            if old.hotKey != new.hotKey || old.clipboardHotKey != new.clipboardHotKey || old.menuHotKey != new.menuHotKey {
                 self?.registerHotKeys()
             }
             if old.folders != new.folders || old.applicationFolders != new.applicationFolders
@@ -74,6 +75,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         center.register(id: HotKeyID.launcher, spec: config.hotKey) { [weak self] in
             self?.clipboardPanel.hide()
             self?.launcher.toggle()
+        }
+        center.register(id: HotKeyID.menus, spec: config.menuHotKey) { [weak self] in
+            self?.clipboardPanel.hide()
+            self?.launcher.toggleMenus()
         }
         let clip = config.clipboardHotKey
         let modifiers = HotKeyCenter.cocoaModifiers(clip.modifiers)

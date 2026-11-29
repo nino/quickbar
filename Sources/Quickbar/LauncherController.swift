@@ -40,6 +40,14 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
     private let suggestClient = SuggestClient()
     private var retypeTimer: Timer?
 
+    /// Menu commands of the app the palette is showing; nil until first read.
+    private var menuSnapshot: MenuSnapshot?
+    /// Last read per app, shown at once while a fresh read runs.
+    private var menuCache: [pid_t: MenuSnapshot] = [:]
+    /// The app in front, kept up to date from activation notifications so the
+    /// hotkey handler does not have to ask for it.
+    private var frontApp: MenuApp?
+
     /// Performs built-in actions ("settings", "quit", ...).
     var actionHandler: ((String) -> Void)?
 
@@ -47,6 +55,21 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
         (table, scroll) = NSTableView.makeResultsTable(rowHeight: Self.rowHeight)
         super.init()
         buildViews()
+        if let app = NSWorkspace.shared.frontmostApplication { frontApp = MenuApp(app) }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            if let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication {
+                self?.frontApp = MenuApp(app)
+            }
+        }
+        NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didTerminateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            if let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication {
+                self?.menuCache[app.processIdentifier] = nil
+            }
+        }
     }
 
     private static let rootPlaceholder = "Search apps and files"
@@ -56,7 +79,10 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
     private func updateCaret() {
         guard let editor = field.currentEditor() as? NSTextView else { return }
         var editable = QueryEngine.isSticky(field.stringValue)
-        if case .text = mode { editable = true }
+        switch mode {
+        case .text, .menus: editable = true
+        case .root, .browse: break
+        }
         let color: NSColor = editable ? .controlAccentColor : .clear
         if editor.insertionPointColor != color { editor.insertionPointColor = color }
     }
@@ -90,6 +116,8 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
             list = [Hint(key: "↩", label: "Open in System Settings")]
         case .snippet:
             list = [Hint(key: "↩", label: "Paste"), Hint(key: "⌘↩", label: "Type"), Hint(key: "⌘C", label: "Copy")]
+        case .menuCommand:
+            list = [Hint(key: "↩", label: "Run")]
         }
         let text = field.stringValue
         if mode == .root, !text.isEmpty, !QueryEngine.isSticky(text), item.kind != .searchTemplate {
@@ -190,6 +218,62 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
         if panel.isVisible { hide() } else { show() }
     }
 
+    /// The menu hotkey: shows the commands of the app in front, or hides the
+    /// palette if it is already showing.
+    func toggleMenus() {
+        if panel.isVisible, case .menus = mode { hide(); return }
+        guard let app = frontApp else { return }
+        showMenus(of: app)
+    }
+
+    func showMenus(of app: MenuApp) {
+        retypeTimer?.invalidate()
+        menuSnapshot = menuCache[app.pid]
+        setMode(.menus(app: app))
+        setText("")
+        refresh()
+        if !panel.isVisible {
+            panel.position(height: currentHeight())
+            panel.makeKeyAndOrderFront(nil)
+            panel.makeFirstResponder(field)
+        }
+        updateCaret()
+        readMenus(of: app)
+    }
+
+    /// Menus change with the app's state (titles, enabled items, open
+    /// windows), so they are read again every time the palette opens.
+    private func readMenus(of app: MenuApp) {
+        MenuReader.queue.async { [weak self] in
+            let snapshot = MenuReader.read(app)
+            DispatchQueue.main.async {
+                guard let self else { return }
+                if !snapshot.needsPermission {
+                    self.menuCache[app.pid] = snapshot
+                    // A few recently used apps is plenty; elements pin memory in the other app.
+                    if self.menuCache.count > 8, let drop = self.menuCache.keys.first(where: { $0 != app.pid }) {
+                        self.menuCache[drop] = nil
+                    }
+                }
+                guard self.mode == .menus(app: app) else { return }
+                self.menuSnapshot = snapshot
+                self.updateMenuPlaceholder()
+                self.refresh(keepSelection: true)
+            }
+        }
+    }
+
+    private func updateMenuPlaceholder() {
+        guard case .menus(let app) = mode else { return }
+        if menuSnapshot == nil {
+            field.placeholderString = "Reading \(app.name)’s menus…"
+        } else if menuSnapshot?.items.isEmpty == true {
+            field.placeholderString = "\(app.name) has no menu commands to show"
+        } else {
+            field.placeholderString = "Search \(app.name)’s menus"
+        }
+    }
+
     func show() {
         // Always come back to the index, keeping the last abbreviation selected
         // so Enter repeats it and typing replaces it.
@@ -243,6 +327,11 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
             chipPill.isHidden = false
             setModeIcon("magnifyingglass")
             field.placeholderString = "Search \(template.name)"
+        case .menus(let app):
+            chip.stringValue = app.name
+            chipPill.isHidden = false
+            setModeIcon("menubar.rectangle")
+            updateMenuPlaceholder()
         }
         searchQueue.async { [engine] in engine.invalidateDirectoryCache() }
     }
@@ -275,11 +364,13 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
         let index = IndexManager.shared.index
         let suggestions = suggestions
         let keepID = keepSelection ? selectedItem?.id : nil
+        let menus = menuSnapshot
 
         searchQueue.async { [weak self, engine] in
             // Skip work for keystrokes that have already been superseded.
             guard let self, self.isCurrent(gen) else { return }
-            let rows = engine.rows(mode: mode, query: query, config: config, index: index, suggestions: suggestions)
+            let rows = engine.rows(mode: mode, query: query, config: config, index: index,
+                                   suggestions: suggestions, menus: menus)
             let highlights = QueryEngine.highlights(for: rows, mode: mode, query: query)
             DispatchQueue.main.async {
                 guard self.isCurrent(gen) else { return }
@@ -361,7 +452,10 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
     /// starts over instead of appending — LaunchBar's retype delay.
     private func scheduleRetype() {
         retypeTimer?.invalidate()
-        if case .text = mode { return }
+        switch mode {
+        case .text, .menus: return
+        case .root, .browse: break
+        }
         let text = field.stringValue
         guard !text.isEmpty, !QueryEngine.isSticky(text) else { return }
         let delay = max(ConfigStore.shared.config.retypeDelay, 0.2)
@@ -397,10 +491,15 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
         case #selector(NSResponder.moveRight(_:)):
             return drillIntoSelection(textView: textView)
         case #selector(NSResponder.moveLeft(_:)):
-            if case .text = mode { return false }
+            switch mode {
+            case .text, .menus: return false
+            case .root, .browse: break
+            }
             if mode == .root, QueryEngine.isSticky(field.stringValue), !isPathQuery { return false }
             return goToParent()
         case #selector(NSResponder.deleteBackward(_:)):
+            // The palette is its own thing, not a level of the launcher to back out of.
+            if case .menus = mode { return false }
             guard field.stringValue.isEmpty, mode != .root else { return false }
             setMode(.root)
             refresh()
@@ -493,7 +592,7 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
     /// Left arrow: show the folder containing the current folder or the selected item.
     private func goToParent() -> Bool {
         switch mode {
-        case .text:
+        case .text, .menus:
             return false
         case .browse(let path):
             guard path != "/" else { return true }
@@ -509,6 +608,12 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
     // MARK: - Acting on the selection
 
     private func learn(_ item: Item, query: String) {
+        if case .menus = mode {
+            // Learned per abbreviation like the launcher, so "sa" settles on Save As….
+            Learning.store.record(query: query, itemID: item.id)
+            Learning.save()
+            return
+        }
         guard mode == .root, !query.isEmpty, !QueryEngine.isSticky(query) else {
             if item.isFileSystemItem { Learning.store.recordUse(itemID: item.id); Learning.save() }
             return
@@ -579,6 +684,17 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
             hide()
             // ⌘↩ types instead, for fields that block pasting.
             if reveal { TextInserter.typeOut(text) } else { TextInserter.paste(text) }
+
+        case .menuCommand:
+            guard let element = menuSnapshot?.element(for: item) else { return }
+            learn(item, query: query)
+            // The panel never took focus from the app, so the command lands there.
+            hide()
+            if DebugHarness.isActive {
+                print("menu: \(item.subtitle)\(MenuCommand.pathSeparator)\(item.title)")
+                return
+            }
+            MenuReader.press(element, title: item.title)
         }
     }
 
@@ -629,6 +745,14 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
            selector == #selector(NSResponder.deleteBackward(_:)) {
             debugType(String(field.stringValue.dropLast()))
         }
+    }
+
+    /// Shows the palette with given commands instead of reading an app.
+    func debugShowMenus(_ snapshot: MenuSnapshot) {
+        menuSnapshot = snapshot
+        setMode(.menus(app: snapshot.app))
+        setText("")
+        refresh()
     }
 
     var debugRows: [Item] { rows }

@@ -490,3 +490,61 @@ private func app(_ name: String) -> Item {
         #expect(PathDisplay.friendly("/Applications", home: home) == "/Applications")
     }
 }
+
+@Suite struct MenuCommandTests {
+    @Test func commandIsImpliedUnlessExcluded() {
+        #expect(MenuShortcut.fromAccessibility(char: "S", glyph: nil, modifiers: 0)?.display == "⌘S")
+        #expect(MenuShortcut.fromAccessibility(char: "S", glyph: nil, modifiers: 1)?.display == "⇧⌘S")
+        #expect(MenuShortcut.fromAccessibility(char: "F", glyph: nil, modifiers: 4 | 8)?.display == "⌃F")
+        #expect(MenuShortcut.fromAccessibility(char: "w", glyph: nil, modifiers: 2)?.display == "⌥⌘W")
+        #expect(MenuShortcut.fromAccessibility(char: "q", glyph: nil, modifiers: 1 | 2 | 4)?.display == "⌃⌥⇧⌘Q")
+    }
+
+    @Test func noKeyMeansNoShortcut() {
+        #expect(MenuShortcut.fromAccessibility(char: nil, glyph: nil, modifiers: 0) == nil)
+        #expect(MenuShortcut.fromAccessibility(char: "", glyph: 0, modifiers: 0) == nil)
+    }
+
+    @Test func specialKeys() {
+        // Glyphs win over the character.
+        #expect(MenuShortcut.fromAccessibility(char: "", glyph: 0x17, modifiers: 0)?.display == "⌘⌫")
+        #expect(MenuShortcut.fromAccessibility(char: nil, glyph: 0x6F, modifiers: 8)?.display == "F1")
+        #expect(MenuShortcut.fromAccessibility(char: nil, glyph: 0x7A, modifiers: 8)?.display == "F12")
+        #expect(MenuShortcut.fromAccessibility(char: "\u{F702}", glyph: nil, modifiers: 2)?.display == "⌥⌘←")
+        #expect(MenuShortcut.fromAccessibility(char: "\r", glyph: nil, modifiers: 0)?.display == "⌘↩")
+        #expect(MenuShortcut.fromAccessibility(char: "\u{F704}", glyph: nil, modifiers: 8)?.display == "F1")
+        #expect(MenuShortcut.fromAccessibility(char: " ", glyph: nil, modifiers: 4)?.display == "⌃⌘Space")
+        #expect(MenuShortcut.fromAccessibility(char: "space", glyph: nil, modifiers: 1 | 2 | 4)?.display == "⌃⌥⇧⌘Space")
+    }
+
+    @Test func itemCarriesPathAndShortcut() {
+        let cmd = MenuCommand(path: ["File", "Export", "PDF…"], shortcut: MenuShortcut(key: "E", modifiers: [.command, .shift]))
+        let item = cmd.item(appID: "com.example.Editor", position: 7)
+        #expect(item.kind == .menuCommand)
+        #expect(item.title == "PDF…")
+        #expect(item.subtitle == "File ▸ Export")
+        #expect(item.aux == "⇧⌘E")
+        #expect(item.payload == "7")
+        #expect(MenuCommand.displayName(forItemID: item.id) == "File ▸ Export ▸ PDF… (com.example.Editor)")
+        #expect(MenuCommand.displayName(forItemID: "/Applications/Safari.app") == nil)
+    }
+
+    @Test func idIsStableAcrossReads() {
+        let a = MenuCommand(path: ["Edit", "Copy"]).item(appID: "x", position: 3)
+        let b = MenuCommand(path: ["Edit", "Copy"], shortcut: MenuShortcut(key: "C", modifiers: .command)).item(appID: "x", position: 40)
+        #expect(a.id == b.id)
+    }
+
+    @Test func searchFindsCommandsByTitle() {
+        let commands = [["File", "Save"], ["File", "Save As…"], ["View", "Show Sidebar"], ["Edit", "Select All"]]
+        let index = SearchIndex(items: commands.enumerated().map { MenuCommand(path: $1).item(appID: "x", position: $0) })
+        #expect(index.search("sas").first?.item.title == "Save As…")
+        #expect(index.search("ssb").first?.item.title == "Show Sidebar")
+    }
+
+    @Test func menuHotKeyDefault() {
+        #expect(Config().menuHotKey.displayString == "⌥⌘Space")
+        let old = Config.decode(Data(#"{"retypeDelay": 2.5}"#.utf8))!
+        #expect(old.menuHotKey == Config().menuHotKey)
+    }
+}

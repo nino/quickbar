@@ -91,6 +91,8 @@ public struct CustomAbbreviation: Codable, Equatable, Identifiable, Sendable {
 public struct Config: Codable, Equatable, Sendable {
     public var hotKey = HotKeySpec(keyCode: 49, modifiers: ["option"], label: "Space")
     public var clipboardHotKey = HotKeySpec(keyCode: 42, modifiers: ["command"], label: "\\")
+    /// Shows the frontmost app's menu commands.
+    public var menuHotKey = HotKeySpec(keyCode: 49, modifiers: ["command", "option"], label: "Space")
     /// Seconds without typing after which the next keystroke starts a new abbreviation.
     public var retypeDelay: Double = 1.0
     public var folders: [IndexedFolder] = [
@@ -126,6 +128,7 @@ public struct Config: Codable, Equatable, Sendable {
         }
         hotKey = get(.hotKey, d.hotKey)
         clipboardHotKey = get(.clipboardHotKey, d.clipboardHotKey)
+        menuHotKey = get(.menuHotKey, d.menuHotKey)
         retypeDelay = get(.retypeDelay, d.retypeDelay)
         folders = get(.folders, d.folders)
         applicationFolders = get(.applicationFolders, d.applicationFolders)

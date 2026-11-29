@@ -7,7 +7,9 @@ import QuickbarCore
 ///     Quickbar --script "type:saf" "key:down" --dump --snapshot /tmp/out.png
 ///     Quickbar --bench
 ///
-/// Steps: `type:<text>`, `key:<up|down|left|right|tab|return|backspace>`, `wait:<seconds>`.
+/// Steps: `type:<text>`, `key:<up|down|left|right|tab|return|backspace>`, `wait:<seconds>`,
+/// `menus:sample` (the menu palette with sample commands) or `menus:<bundle id>`
+/// (the menus of that running app; needs the Accessibility permission).
 /// `--dump` prints the rows; `--snapshot` renders the panel to a PNG
 /// (`--dark` in dark mode, `--clipboard` the clipboard panel with sample entries,
 /// `--settings <0-4>` a pane of the Settings window; `--no-files` indexes no
@@ -97,6 +99,7 @@ enum DebugHarness {
                 switch parts[0] {
                 case "type": launcher.debugType(argument)
                 case "key": launcher.debugSendCommand(selector(for: argument))
+                case "menus": showMenus(argument, in: launcher)
                 default: print("unknown step \(step)")
                 }
             }
@@ -105,7 +108,8 @@ enum DebugHarness {
             if args.contains("--dump") {
                 for (i, row) in launcher.debugRows.enumerated() {
                     let mark = i == launcher.debugSelectedRow ? ">" : " "
-                    print("\(mark) [\(row.kind.rawValue)] \(row.title)  |  \(row.subtitle)")
+                    let shortcut = row.kind == .menuCommand ? row.aux.map { "  |  \($0)" } ?? "" : ""
+                    print("\(mark) [\(row.kind.rawValue)] \(row.title)  |  \(row.subtitle)\(shortcut)")
                 }
             }
             if let path = value(after: "--snapshot") {
@@ -136,6 +140,33 @@ enum DebugHarness {
             }
             exit(0)
         }
+    }
+
+    private static func showMenus(_ which: String, in launcher: LauncherController) {
+        if which == "sample" || which.isEmpty {
+            let app = MenuApp(pid: getpid(), name: "TextEdit", bundleID: "com.example.sample")
+            let commands: [MenuCommand] = [
+                (["TextEdit", "Settings…"], ",", 0), (["TextEdit", "Hide TextEdit"], "H", 0),
+                (["File", "New"], "N", 0), (["File", "Open…"], "O", 0), (["File", "Open Recent", "Notes.txt"], nil, 0),
+                (["File", "Close"], "W", 0), (["File", "Save…"], "S", 0), (["File", "Duplicate"], "S", 1 | 2),
+                (["File", "Export as PDF…"], nil, 0), (["File", "Print…"], "P", 0),
+                (["Edit", "Undo"], "Z", 0), (["Edit", "Paste and Match Style"], "V", 1 | 2),
+                (["Edit", "Find", "Find…"], "F", 0), (["Edit", "Find", "Find and Replace…"], "F", 2),
+                (["Format", "Font", "Show Fonts"], "T", 0), (["Format", "Make Plain Text"], "T", 1),
+                (["View", "Enter Full Screen"], "F", 4), (["Window", "Minimize"], "M", 0),
+            ].map { MenuCommand(path: $0.0, shortcut: MenuShortcut.fromAccessibility(char: $0.1, glyph: nil, modifiers: $0.2)) }
+            let stand = AXUIElementCreateApplication(getpid())
+            launcher.debugShowMenus(MenuSnapshot(app: app, commands: commands, elements: commands.map { _ in stand }))
+            return
+        }
+        guard let running = NSRunningApplication.runningApplications(withBundleIdentifier: which).first else {
+            print("no running app \(which)")
+            return
+        }
+        let start = Date()
+        let snapshot = MenuReader.queue.sync { MenuReader.read(MenuApp(running)) }
+        print(String(format: "read %d menu commands in %.0f ms", snapshot.items.count, Date().timeIntervalSince(start) * 1000))
+        launcher.debugShowMenus(snapshot)
     }
 
     private static func selector(for key: String) -> Selector {

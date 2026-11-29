@@ -101,10 +101,13 @@ private struct GeneralTab: View {
                 LabeledContent("Clipboard history") {
                     HotKeyRecorder(spec: $store.config.clipboardHotKey).frame(width: SettingsLayout.controlWidth)
                 }
+                LabeledContent("Menu commands") {
+                    HotKeyRecorder(spec: $store.config.menuHotKey).frame(width: SettingsLayout.controlWidth)
+                }
             } header: {
                 Text("Hotkeys")
             } footer: {
-                Footnote("Click a shortcut, then press the new one. Shift steps backwards through the clipboard.")
+                Footnote("Click a shortcut, then press the new one. Shift steps backwards through the clipboard. Menu commands searches the menus of the app in front.")
             }
             Section {
                 LabeledContent("Start over after a pause of") {
@@ -305,6 +308,7 @@ private struct FoldersTab: View {
 
 private func displayName(forTarget target: String) -> String {
     if let item = IndexManager.shared.index.item(withID: target) { return item.title }
+    if let name = MenuCommand.displayName(forItemID: target) { return name }
     guard target.hasPrefix("/") else { return target }
     let name = (target as NSString).lastPathComponent
     return name.hasSuffix(".app") ? String(name.dropLast(4)) : name

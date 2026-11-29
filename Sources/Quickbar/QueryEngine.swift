@@ -8,6 +8,8 @@ enum LauncherMode: Equatable {
     case browse(path: String)
     /// Typing a query for a search template.
     case text(template: SearchTemplate)
+    /// Searching the menu commands of the app that was in front.
+    case menus(app: MenuApp)
 }
 
 /// Turns (mode, typed text) into result rows. Runs on the search queue only:
@@ -25,12 +27,24 @@ final class QueryEngine {
         query.contains { !($0.isLetter || $0.isNumber) }
     }
 
-    func rows(mode: LauncherMode, query: String, config: Config, index: SearchIndex, suggestions: [String]) -> [Item] {
+    func rows(
+        mode: LauncherMode, query: String, config: Config, index: SearchIndex,
+        suggestions: [String], menus: MenuSnapshot?
+    ) -> [Item] {
         switch mode {
         case .root: return rootRows(query: query, config: config, index: index)
         case .browse(let path): return browseRows(path: path, filter: query, limit: 500)
         case .text(let template): return textRows(template: template, query: query, suggestions: suggestions)
+        case .menus: return menuRows(menus, query: query, config: config)
         }
+    }
+
+    private func menuRows(_ menus: MenuSnapshot?, query: String, config: Config) -> [Item] {
+        guard let menus else { return [] }
+        let trimmed = query.trimmingCharacters(in: .whitespaces)
+        // Nothing typed: every command in menu order, to browse like the menu bar.
+        if trimmed.isEmpty { return menus.items }
+        return menus.index.search(trimmed, bonus: Learning.store.bonus(for: trimmed), limit: config.maxResults).map(\.item)
     }
 
     /// Which characters of each row's title the typed text matched. Runs on the
@@ -39,7 +53,7 @@ final class QueryEngine {
         var needle = query.trimmingCharacters(in: .whitespaces)
         switch mode {
         case .text: return []
-        case .browse: break
+        case .browse, .menus: break
         case .root:
             // A typed path filters by its last component only.
             if needle.hasPrefix("/") || needle.hasPrefix("~") {
@@ -49,7 +63,7 @@ final class QueryEngine {
         guard !needle.isEmpty else { return [] }
         return rows.map { item in
             switch item.kind {
-            case .app, .folder, .file, .searchTemplate, .action, .setting, .snippet:
+            case .app, .folder, .file, .searchTemplate, .action, .setting, .snippet, .menuCommand:
                 return Fuzzy.matchRanges(query: needle, title: item.title)
             case .webSearch, .url, .calculation:
                 // These titles are made from the typed text, not matched against it.

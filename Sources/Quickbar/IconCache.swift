@@ -43,6 +43,7 @@ final class IconCache {
         case .calculation: name = "equal.square"
         case .action: name = "gearshape"
         case .snippet: name = "text.quote"
+        case .menuCommand: name = "filemenu.and.selection"
         default: name = "doc"
         }
         let config = NSImage.SymbolConfiguration(pointSize: 12, weight: .medium)

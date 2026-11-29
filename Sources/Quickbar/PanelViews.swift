@@ -117,9 +117,12 @@ final class ResultCell: NSTableCellView {
     private let subtitle = NSTextField(labelWithString: "")
     private let detail = NSTextField(labelWithString: "")
     private(set) var itemID = ""
+    private var detailIsShortcut = false
     private var titleText = ""
     private var titleHighlights: [Range<Int>] = []
     private static let titleFont = NSFont.systemFont(ofSize: 13, weight: .regular)
+    private static let detailFont = NSFont.systemFont(ofSize: 11)
+    private static let shortcutFont = NSFont.systemFont(ofSize: 12)
     private static let matchFont = NSFont.systemFont(ofSize: 13, weight: .bold)
     private static let titleParagraph: NSParagraphStyle = {
         let style = NSMutableParagraphStyle()
@@ -176,7 +179,8 @@ final class ResultCell: NSTableCellView {
         let selected = backgroundStyle == .emphasized
         renderTitle(selected: selected)
         subtitle.textColor = selected ? NSColor.white.withAlphaComponent(0.75) : .secondaryLabelColor
-        detail.textColor = selected ? NSColor.white.withAlphaComponent(0.75) : .tertiaryLabelColor
+        detail.textColor = selected ? NSColor.white.withAlphaComponent(0.75)
+            : detailIsShortcut ? .secondaryLabelColor : .tertiaryLabelColor
         icon.contentTintColor = selected ? .white : .secondaryLabelColor
     }
 
@@ -223,6 +227,8 @@ final class ResultCell: NSTableCellView {
         case .action: return "Command"
         case .setting: return "Settings"
         case .snippet: return "Snippet"
+        // The point of the palette is as much learning the shortcut as running the command.
+        case .menuCommand: return item.aux ?? ""
         }
     }
 
@@ -233,6 +239,9 @@ final class ResultCell: NSTableCellView {
         renderTitle(selected: backgroundStyle == .emphasized)
         subtitle.stringValue = item.subtitle
         detail.stringValue = Self.kindLabel(for: item)
+        detailIsShortcut = item.kind == .menuCommand
+        detail.font = detailIsShortcut ? Self.shortcutFont : Self.detailFont
+        applyColors()
 
         if let image = IconCache.shared.immediate(for: item) {
             icon.image = image
