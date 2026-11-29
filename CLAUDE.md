@@ -35,6 +35,11 @@ froze. Every change is judged against this first.
   the menu palette (⌥⌘Space, `LauncherMode.menus`) and presses items. All of
   it is IPC to another app, so it runs on its own queue; the launcher keeps
   the last read per app to show while it reads again.
+- `FileDialog` finds an Open or Save panel in the front app (AX identifiers
+  `open-panel` / `save-panel`) and moves it with its own Go to Folder sheet:
+  ⇧⌘G, set the path field through AX, Return. ⌃↩ in the bar uses it. The
+  panel is drawn by a separate AppKit service, so keys go to the session tap,
+  not to the app's pid.
 - `TextInserter` posts synthetic keys (⌘V, or the text key by key) for
   snippets. It needs the Accessibility permission and runs on its own queue.
 - Shared look (`Theme`, `TintedBox`, `KeyHintBar`) lives in `PanelViews.swift`.
@@ -73,7 +78,9 @@ Steps: `type:<text>` sets the field as if typed; `key:<up|down|left|right|tab|re
 `wait:<seconds>`; `menus:sample` opens the menu palette with sample commands,
 `menus:<bundle id>` with a running app's real menus (prints how long the read
 took; works when the terminal has the Accessibility permission). ↩ on a menu
-command prints it instead of pressing it. The blur behind the panel is not captured in snapshots.
+command prints it instead of pressing it. `dialog:<open|save>` pretends the app
+in front shows that panel (for the ⌃↩ hint); `key:ctrl-return` prints where it
+would go. The blur behind the panel is not captured in snapshots.
 Add `--dark` to render in dark mode, `--clipboard` to snapshot the clipboard
 panel with sample entries, and `--settings <0-4>` to snapshot a Settings pane
 (it renders grey because the window is never shown or made key).
@@ -82,7 +89,7 @@ panel with sample entries, and `--settings <0-4>` to snapshot a Settings pane
 `--snippets` replaces the snippets with two samples, for the same reason.
 In the harness, ↩ on a snippet prints what it would insert and posts no keys. Look at both appearances after any visual change.
 
-What the harness cannot check: global hotkeys, menu commands actually running, focus, the retype timer's
+What the harness cannot check: global hotkeys, menu commands actually running, Open/Save panels actually moving, focus, the retype timer's
 select-all, the clipboard panel's modifier-release commit, snippets arriving
 in another app (paste and typing), and what the Settings controls do when used. Check those in the running app.
 

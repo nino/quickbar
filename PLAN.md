@@ -83,6 +83,17 @@ Live, OmniFocus and Resolve. Verified live: ⌥⌘Space, "dup" ↩ duplicates in
 TextEdit, "new finder" ↩ opens a Finder window, the choice is learned, and the
 hotkey again closes the palette.
 
+## Go to folder in Open/Save dialogs (2026-11-29)
+
+With an Open or Save panel in the front app, ⌃↩ on a folder moves the panel
+there; on a file, an Open panel selects it and a Save panel goes to its folder
+(given the file, Go to Folder would also take its name). Done through the
+panel's own Go to Folder sheet: ⇧⌘G, the path set through AX, Return. The
+sheet appears in ~0.4 s. When the bar shows it asks the front app for a panel
+in the background and adds the ⌃↩ hint to the footer if there is one.
+Verified live in TextEdit: Open panel to Downloads, Save sheet to Desktop
+keeping the file name.
+
 ## Later / ideas
 
 - Clipboard: paste-on-release

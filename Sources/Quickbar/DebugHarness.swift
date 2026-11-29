@@ -9,7 +9,9 @@ import QuickbarCore
 ///
 /// Steps: `type:<text>`, `key:<up|down|left|right|tab|return|backspace>`, `wait:<seconds>`,
 /// `menus:sample` (the menu palette with sample commands) or `menus:<bundle id>`
-/// (the menus of that running app; needs the Accessibility permission).
+/// (the menus of that running app; needs the Accessibility permission),
+/// `dialog:<open|save>` (pretend the app in front shows that panel, for the
+/// ⌃↩ hint) and `key:ctrl-return` (prints where the panel would go).
 /// `--dump` prints the rows; `--snapshot` renders the panel to a PNG
 /// (`--dark` in dark mode, `--clipboard` the clipboard panel with sample entries,
 /// `--settings <0-4>` a pane of the Settings window; `--no-files` indexes no
@@ -98,7 +100,9 @@ enum DebugHarness {
             DispatchQueue.main.asyncAfter(deadline: .now() + delay) {
                 switch parts[0] {
                 case "type": launcher.debugType(argument)
+                case "key" where argument == "ctrl-return": launcher.debugControlReturn()
                 case "key": launcher.debugSendCommand(selector(for: argument))
+                case "dialog": launcher.debugShowDialog(argument == "save" ? .save : .open)
                 case "menus": showMenus(argument, in: launcher)
                 default: print("unknown step \(step)")
                 }

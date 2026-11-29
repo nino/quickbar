@@ -47,6 +47,10 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
     /// The app in front, kept up to date from activation notifications so the
     /// hotkey handler does not have to ask for it.
     private var frontApp: MenuApp?
+    /// An Open or Save panel in the app in front, looked up each time the bar
+    /// shows; ⌃↩ moves it to the selected folder.
+    private var dialog: (app: MenuApp, kind: FileDialog.Kind)?
+    private var dialogLookup: UInt64 = 0
 
     /// Performs built-in actions ("settings", "quit", ...).
     var actionHandler: ((String) -> Void)?
@@ -100,8 +104,14 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
         switch item.kind {
         case .app, .file:
             list = [Hint(key: "↩", label: "Open"), Hint(key: "⌘↩", label: "Show in Finder")]
+            switch dialog?.kind {
+            case .open: list.insert(Hint(key: "⌃↩", label: "Select in Dialog"), at: 0)
+            case .save: list.insert(Hint(key: "⌃↩", label: "Go to Folder in Dialog"), at: 0)
+            case nil: break
+            }
         case .folder:
             list = [Hint(key: "↩", label: "Open"), Hint(key: "→", label: "Browse"), Hint(key: "⌘↩", label: "Show in Finder")]
+            if dialog != nil { list.insert(Hint(key: "⌃↩", label: "Go to in Dialog"), at: 0) }
         case .searchTemplate:
             list = [Hint(key: "space", label: "Type a search")]
         case .webSearch:
@@ -288,6 +298,25 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
         panel.makeFirstResponder(field)
         field.currentEditor()?.selectAll(nil)
         updateCaret()
+        lookUpDialog()
+    }
+
+    /// Asks the app in front whether it shows an Open or Save panel. The
+    /// answer only adds a footer hint, so the bar shows without waiting for it.
+    private func lookUpDialog() {
+        dialog = nil
+        updateHints()
+        guard !DebugHarness.isActive, let app = frontApp else { return }
+        dialogLookup &+= 1
+        let lookup = dialogLookup
+        FileDialog.queue.async { [weak self] in
+            let kind = FileDialog.showing(in: app)
+            DispatchQueue.main.async {
+                guard let self, lookup == self.dialogLookup, self.panel.isVisible, let kind else { return }
+                self.dialog = (app, kind)
+                self.updateHints()
+            }
+        }
     }
 
     func hide() {
@@ -517,6 +546,10 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
 
     private func handleKeyEquivalent(_ event: NSEvent) -> Bool {
         let flags = event.modifierFlags.intersection(.deviceIndependentFlagsMask)
+        if flags == .control, event.keyCode == 36 || event.keyCode == 76 {
+            goToInDialog()
+            return true
+        }
         guard flags == .command else { return false }
         switch event.keyCode {
         case 36, 76: // Return, Enter
@@ -606,6 +639,25 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
     }
 
     // MARK: - Acting on the selection
+
+    /// ⌃↩: the Open or Save panel of the app in front goes to the selected
+    /// folder, or to the selected file.
+    private func goToInDialog() {
+        guard let item = selectedItem, let path = item.path, let app = dialog?.app ?? frontApp else { return }
+        switch item.kind {
+        case .folder, .file, .app: break
+        default: return
+        }
+        learn(item, query: field.stringValue.trimmingCharacters(in: .whitespaces))
+        // The panel must have the keyboard again for its Go to sheet.
+        hide()
+        if DebugHarness.isActive {
+            print("dialog: go to \(path)")
+            return
+        }
+        // Checked again there: the lookup may not have answered yet.
+        FileDialog.goTo(path, isDirectory: item.kind != .file, in: app)
+    }
 
     private func learn(_ item: Item, query: String) {
         if case .menus = mode {
@@ -754,6 +806,13 @@ final class LauncherController: NSObject, NSTextFieldDelegate, NSTableViewDataSo
         setText("")
         refresh()
     }
+
+    func debugShowDialog(_ kind: FileDialog.Kind) {
+        dialog = (MenuApp(pid: getpid(), name: "Sample", bundleID: "sample"), kind)
+        updateHints()
+    }
+
+    func debugControlReturn() { goToInDialog() }
 
     var debugRows: [Item] { rows }
     var debugSelectedRow: Int { table.selectedRow }

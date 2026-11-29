@@ -35,6 +35,7 @@ if you are not an admin) and starts it. Turn on
 | ↑ ↓ | Move through results |
 | ↩ | Open the selected item |
 | ⌘↩ | Reveal it in Finder |
+| ⌃↩ | With an Open or Save dialog in front: go there in the dialog (a file is selected in an Open dialog) |
 | ⌥↩ | Open it and pin what you typed as its abbreviation |
 | → | Step into the selected folder |
 | ← | Go to the containing folder |
