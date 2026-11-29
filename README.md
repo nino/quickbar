@@ -30,6 +30,7 @@ if you are not an admin) and starts it. Turn on
 | Key | What it does |
 |-----|--------------|
 | ⌥Space | Show / hide the bar (change in Settings) |
+| ⌥⌘Space | Search the menu commands of the app in front (see below) |
 | type | Abbreviation search over apps, files, folders, System Settings panes, search templates, snippets |
 | ↑ ↓ | Move through results |
 | ↩ | Open the selected item |
@@ -71,6 +72,25 @@ one is on the clipboard. ⌘⇧\ steps the other way while the list is open (whe
 quickly the list stays open: ↑ ↓ to choose, ↩ to take, ⌫ to delete an entry,
 Esc to cancel. Images and files show a thumbnail. Entries marked as secrets
 by password managers are skipped.
+
+### Menu commands
+
+<img src="docs/screenshots/menus.png" width="600" alt="The menu palette for TextEdit, showing commands matching “f” with their menus and keyboard shortcuts">
+
+⌥⌘Space opens a command palette for the app in front, like ⌘P in an editor:
+every enabled item in its menu bar, with the menu it lives in and its
+keyboard shortcut, so the palette doubles as a way to learn them. With
+nothing typed it lists them in menu order; type to fuzzy-search the titles.
+↩ runs the command in the app, as if you had picked it from the menu. Choices
+are learned per abbreviation, as in the bar. Disabled items and the Services
+submenu are left out.
+
+Menus are read again each time the palette opens, so they match the app's
+current state (open windows, recent files). A large app takes a moment the
+first time; after that the last read shows at once while a fresh one
+arrives. Reading other apps' menus needs the Accessibility permission; until
+it is granted, the palette shows one row that opens the right pane of System
+Settings.
 
 ## Configuration
 
