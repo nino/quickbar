@@ -444,10 +444,15 @@ final class ClipboardPanelController: NSObject, NSTableViewDataSource, NSTableVi
         now = Date()
         previewedID = ""
         table.reloadData()
-        // Entry 0 is what is already on the clipboard, so callers start at the one before it.
-        select(row)
+        // Size the panel first: scrolling while the list still has its old
+        // height would leave the selected row at the top, hiding entry 0.
         let rows = CGFloat(min(entries.count, Self.maxVisibleRows))
         panel.position(height: Self.headerHeight + 1 + rows * Self.rowHeight + 8 + 1 + Self.previewHeight + 1 + Theme.footerHeight)
+        panel.contentView?.layoutSubtreeIfNeeded()
+        // Entry 0 is what is already on the clipboard, so callers start at the one before it.
+        select(row)
+        // Always open at the top, wherever the list was scrolled to last time.
+        table.scrollRowToVisible(0)
     }
 
     /// Renders the panel with made-up entries, for snapshots.
